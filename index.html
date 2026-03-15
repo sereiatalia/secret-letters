@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Secret Letters</title>
+    
+    <style>
+        /* =========================================
+           1. IMPORTING YOUR CUSTOM FONTS 
+           ========================================= */
+        @font-face {
+            font-family: 'LazyDog';
+            src: url('lazy_dog.ttf') format('truetype');
+        }
+        @font-face {
+            font-family: 'ProvidenceSans';
+            src: url('Providence Sans.ttf') format('truetype');
+        }
+        @font-face {
+            font-family: 'Limonea';
+            src: url('Limonea.ttf') format('truetype'); 
+        }
+
+        /* =========================================
+           2. GLOBAL BACKGROUND & HIDE NATIVE CURSOR
+           ========================================= */
+        * { cursor: none !important; }
+
+        body {
+            margin: 0; padding: 0; min-height: 100vh;
+            background-color: #0a0514; overflow-x: hidden; 
+            transition: filter 1s ease, background-color 1s ease;
+        }
+
+        #parallax-bg {
+            position: fixed; top: -5%; left: -5%; width: 110%; height: 110%;
+            background-image: url('BG.jpg'); background-size: cover;
+            background-position: center; z-index: -10; pointer-events: none;
+            transition: filter 1.5s ease, opacity 2s ease;
+        }
+
+        /* NEW: The Wand Sparks Canvas Layer */
+        #magicCanvas {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none; z-index: 99998; /* Sits right behind the cursor */
+        }
+
+        /* =========================================
+           3. THE CUSTOM MAGICAL CURSOR
+           ========================================= */
+        #magic-cursor {
+            position: fixed; top: 0; left: 0; width: 25px; height: 25px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Cpath d='M12 0l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L0 12l8.5-2.5z'/%3E%3C/svg%3E");
+            background-size: contain; background-repeat: no-repeat;
+            pointer-events: none; z-index: 100000; transform: translate(-50%, -50%);
+            filter: drop-shadow(0 0 8px #fde48e); transition: transform 0.3s ease;
+        }
+
+        #magic-cursor-glow {
+            position: fixed; top: 0; left: 0; width: 40px; height: 40px;
+            background: radial-gradient(circle, rgba(253,228,142,0.4) 0%, transparent 70%);
+            border-radius: 50%; pointer-events: none; z-index: 99999;
+            transform: translate(-50%, -50%); transition: width 0.3s ease, height 0.3s ease, background 0.3s ease;
+        }
+
+        body.cursor-hover #magic-cursor { transform: translate(-50%, -50%) rotate(45deg) scale(0.8); }
+        body.cursor-hover #magic-cursor-glow { width: 70px; height: 70px; background: radial-gradient(circle, rgba(255,255,255,0.6) 0%, transparent 70%); }
+        body.cursor-click #magic-cursor-glow { width: 90px; height: 90px; background: radial-gradient(circle, rgba(253,228,142,0.8) 0%, transparent 70%); }
+
+        /* =========================================
+           4. MODULE CONTAINERS
+           ========================================= */
+        #module-login { display: flex; height: 100vh; justify-content: center; align-items: center; width: 100%; position: relative; z-index: 10; opacity: 1; transition: opacity 1s ease; }
+        #module-lockers { display: none; flex-direction: column; align-items: center; width: 100%; min-height: 100vh; position: relative; padding-bottom: 100px; opacity: 0; transition: opacity 1s ease; }
+        #module-letter { display: none; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100vh; position: relative; opacity: 0; transition: opacity 1s ease; }
+
+        /* =========================================
+           5. LOGIN SCREEN
+           ========================================= */
+        .login-box {
+            width: 810px; height: 560px; background-image: url('M1 ASSET 1.png'); background-size: 100% 100%; 
+            background-position: center; background-repeat: no-repeat; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; position: relative; z-index: 10;
+            transition: all 0.8s cubic-bezier(0.5, 0, 0.2, 1);
+        }
+        .content-wrapper { width: 650px; text-align: center; margin-top: -10px; }
+        h1.login-title { color: #ffffff; font-family: 'Limonea', cursive; font-size: 50px; font-weight: bold; letter-spacing: 2px; margin-bottom: 5px; animation: floatGlow 3s ease-in-out infinite; }
+        p.login-subtitle { color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 28px; margin-bottom: 30px; line-height: 1.2; margin-top: 0; }
+        .input-container { display: flex; align-items: baseline; margin-bottom: 15px; width: 100%; }
+        .input-container label { color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 40px; font-weight: bold; margin-right: 10px; white-space: nowrap; margin-bottom: 0; }
+        .input-container input { background: transparent; border: none; border-bottom: 2px solid #ffffff; color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 30px; width: 80%; outline: none; padding-bottom: 0px; margin-bottom: 12px; }
+        
+        /* THIS IS THE FIX: Grouping the login and unlock button styles together */
+        .login-btn, .unlock-btn { background-color: #f6e5c0; color: #7b5836; font-family: 'LazyDog', cursive; font-size: 25px; font-weight: bold; padding: 5px 30px; border: 3px solid #7b5836; border-radius: 25px; margin-top: 7px; transition: 0.2s; cursor: pointer; }
+        .login-btn:hover, .unlock-btn:hover { transform: scale(1.1); background-color: #ffffff; box-shadow: 0 0 15px #fde48e; }
+
+        /* =========================================
+           5B. THE 3D INTERACTIVE COMPANION BUTTERFLY
+           ========================================= */
+        .spell-orb-container { position: absolute; bottom: 5vh; left: 5vw; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 5; transition: opacity 2s ease; }
+        .butterfly-anchor { width: 70px; height: 70px; margin-bottom: 5px; }
+        .spell-orb-text { color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 18px; font-weight: bold; letter-spacing: 2px; text-shadow: 0 0 10px rgba(255, 255, 255, 0.8); transition: 0.3s; cursor: pointer; }
+        .spell-butterfly { position: fixed; top: 0; left: 0; width: 70px; height: 70px; z-index: 100001; cursor: pointer; transform-style: preserve-3d; filter: drop-shadow(0 0 15px #ffffff) drop-shadow(0 0 5px #ffffff); transition: filter 0.4s ease, opacity 0.5s ease; }
+        .butterfly-wing { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #ffffff; -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l-1.5 4.5c-2-1.5-5-2-7-1-3 1.5-4 5-3 8 1 2 3 3 5 3 1.5 0 3-1 4-2l1.5 6.5 1.5-6.5c1 1 2.5 2 4 2 2 0 4-1 5-3 1-3 0-6.5-3-8-2-1-5-0.5-7 1L12 2z'/%3E%3C/svg%3E"); -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; }
+        .wing-left { clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%); transform-origin: 50% 50%; animation: flapLeft 0.25s ease-in-out infinite alternate; }
+        .wing-right { clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%); transform-origin: 50% 50%; animation: flapRight 0.25s ease-in-out infinite alternate; }
+        @keyframes flapLeft { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(65deg); } }
+        @keyframes flapRight { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(-65deg); } }
+        .spell-butterfly.listening { filter: drop-shadow(0 0 30px #ffffff) drop-shadow(0 0 15px #ccffff); }
+        .spell-butterfly.listening .wing-left { animation: flapLeft 0.08s ease-in-out infinite alternate; }
+        .spell-butterfly.listening .wing-right { animation: flapRight 0.08s ease-in-out infinite alternate; }
+        .spell-orb-text.listening { color: #ccffff; text-shadow: 0 0 15px #ccffff; }
+
+        /* =========================================
+           6. THE 3D MAGICAL LOCKER ROOM
+           ========================================= */
+        .logout-btn {
+            position: absolute; top: 40px; right: 50px; color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 20px; font-weight: bold;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 30px; backdrop-filter: blur(5px); z-index: 50; transition: 0.3s; cursor: pointer;
+        }
+        .logout-btn:hover { background: rgba(255,100,100,0.3); border-color: #ff6b6b; transform: scale(1.05); color: #ffebcd; box-shadow: 0 0 15px rgba(255,100,100,0.5); }
+
+        .title-container {
+            text-align: center; margin-top: 50px; margin-bottom: 40px; z-index: 5;
+            background: linear-gradient(180deg, rgba(20, 10, 30, 0.7) 0%, rgba(45, 25, 15, 0.4) 100%);
+            backdrop-filter: blur(15px); padding: 25px 90px; border-radius: 60px;
+            border-top: 1px solid rgba(255, 255, 255, 0.4); border-bottom: 2px solid #d4af37;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(253, 228, 142, 0.1); position: relative;
+            transition: all 1s ease; 
+        }
+        .title-container h1 {
+            background: linear-gradient(to right, #ffffff 20%, #fde48e 40%, #fde48e 60%, #ffffff 80%); background-size: 200% auto;
+            color: transparent; -webkit-background-clip: text; background-clip: text; font-family: 'Limonea', cursive; font-size: 70px; 
+            letter-spacing: 5px; margin: 0; animation: shine 3s linear infinite, magicPulse 4s ease-in-out infinite; filter: drop-shadow(0px 0px 12px rgba(255, 223, 115, 0.5));
+            transition: all 1s ease;
+        }
+        .title-container p { color: #e0d5c1; font-family: 'ProvidenceSans', sans-serif; font-size: 26px; margin-top: 5px; margin-bottom: 0; letter-spacing: 2px; transition: color 1s ease;}
+        .glowing-floor { position: absolute; top: 250px; width: 1000px; height: 600px; background: radial-gradient(ellipse at center, rgba(253, 228, 142, 0.15) 0%, transparent 60%); border-radius: 50%; z-index: 1; pointer-events: none; transform: perspective(500px) rotateX(60deg); transition: background 1s ease;}
+        
+        .grid-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 35px; max-width: 1000px; padding: 20px; z-index: 5; perspective: 1500px; }
+        
+        .locker {
+            background: linear-gradient(135deg, rgba(30, 15, 50, 0.7) 0%, rgba(10, 5, 20, 0.9) 100%); backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.4); border-bottom: 3px solid #d4af37; border-top: 1px solid rgba(255, 255, 255, 0.2); border-radius: 16px; padding: 30px 20px; text-align: center;
+            --mouse-x: 50%; --mouse-y: 50%;
+            transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease, border-color 0.4s ease, background 0.4s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(212, 175, 55, 0.1);
+            position: relative; overflow: hidden; opacity: 0; transform-style: preserve-3d; z-index: 1; cursor: pointer;
+        }
+
+        .locker::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(circle 180px at var(--mouse-x) var(--mouse-y), rgba(253, 228, 142, 0.35), transparent 70%); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; z-index: 0; }
+        .locker:hover { border-color: #fde48e; background: linear-gradient(135deg, rgba(50, 25, 80, 0.85) 0%, rgba(15, 5, 30, 0.95) 100%); box-shadow: 0 25px 50px rgba(0,0,0,0.8), 0 0 30px rgba(253, 228, 142, 0.4), inset 0 0 30px rgba(253, 228, 142, 0.2); z-index: 10; }
+        .locker:hover::before { opacity: 1; }
+        .locker-sweep { position: absolute; top: 0; left: -150%; width: 50%; height: 100%; background: linear-gradient(to right, transparent, rgba(255,255,255,0.5), transparent); transform: skewX(-25deg); z-index: 1; pointer-events: none; }
+        .locker:hover .locker-sweep { animation: sweepMagically 1s ease-out forwards; }
+        @keyframes sweepMagically { 0% { left: -100%; } 100% { left: 200%; } }
+        .locker-corner { position: absolute; color: rgba(253, 228, 142, 0.3); font-size: 14px; transition: 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 2; pointer-events: none; }
+        .corner-tl { top: 10px; left: 12px; } .corner-tr { top: 10px; right: 12px; }
+        .corner-bl { bottom: 10px; left: 12px; } .corner-br { bottom: 10px; right: 12px; }
+        .locker:hover .locker-corner { color: #ffffff; text-shadow: 0 0 10px #fde48e, 0 0 20px #ffffff; transform: scale(1.8) rotate(180deg); }
+        .locker-icon { font-size: 55px; margin-bottom: 12px; filter: drop-shadow(0 0 10px rgba(253, 228, 142, 0.3)); transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.5s; position: relative; z-index: 2; display: inline-block; transform: translateZ(30px); }
+        .locker:hover .locker-icon { filter: drop-shadow(0 0 20px rgba(255, 255, 255, 1)) drop-shadow(0 0 40px #fde48e); animation: levitateIcon 2s ease-in-out infinite alternate; }
+        @keyframes levitateIcon { 0% { transform: translateZ(30px) scale(1.25) translateY(-5px); } 100% { transform: translateZ(30px) scale(1.25) translateY(-15px); } }
+        .locker-name { color: #ffffff; font-family: 'LazyDog', cursive; font-size: 38px; font-weight: bold; letter-spacing: 2px; text-shadow: 0 3px 6px rgba(0,0,0,0.8); margin-bottom: 2px; position: relative; z-index: 2; transform: translateZ(20px); transition: color 1s; }
+        .locker-subtext { color: #fde48e; font-family: 'ProvidenceSans', sans-serif; font-size: 14px; letter-spacing: 3px; text-transform: uppercase; opacity: 0.9; position: relative; z-index: 2; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.8); transform: translateZ(10px); transition: color 1s;}
+
+        .animate-in { animation: slideUpFade 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        @keyframes slideUpFade { 0% { opacity: 0; transform: perspective(1000px) translateY(50px); } 100% { opacity: 1; transform: perspective(1000px) translateY(0) scale(1) rotateX(0) rotateY(0); } }
+
+        .locker-activated { transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) !important; transform: scale(1.15) translateZ(50px) !important; box-shadow: 0 0 50px #fde48e, inset 0 0 30px #ffffff !important; filter: brightness(1.5) !important; border-color: #ffffff !important; z-index: 50 !important; }
+        .click-shockwave { position: fixed; width: 20px; height: 20px; border: 4px solid #fde48e; border-radius: 50%; transform: translate(-50%, -50%) scale(1); opacity: 1; z-index: 99998; pointer-events: none; animation: expandWave 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+        @keyframes expandWave { to { transform: translate(-50%, -50%) scale(35); opacity: 0; border-width: 1px; } }
+
+        /* LOCKER MODAL */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); z-index: 100; justify-content: center; align-items: center; }
+        .modal-box { width: 600px; height: 400px; background-image: url('M1 ASSET 1.png'); background-size: 100% 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; animation: popModal 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes popModal { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .modal-content { width: 450px; text-align: center; margin-top: -10px; }
+        .modal-title { color: #ffffff; font-family: 'Limonea', cursive; font-size: 50px; margin-bottom: 5px; margin-top: 0; text-shadow: 0 0 15px rgba(255,255,255,0.5); }
+        .modal-subtitle { color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 24px; margin-bottom: 25px; margin-top: 0; }
+        .close-btn { position: absolute; top: 40px; right: 50px; color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 32px; font-weight: bold; transition: 0.2s; cursor: pointer; }
+        .close-btn:hover { color: #fde48e; transform: scale(1.2) rotate(90deg); }
+        .modal-input-container { display: flex; align-items: baseline; justify-content: center; margin-bottom: 25px; }
+        .modal-input-container label { color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 30px; font-weight: bold; margin-right: 10px; }
+        .modal-input-container input { background: transparent; border: none; border-bottom: 2px solid #ffffff; color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 28px; width: 50%; outline: none; text-align: center; }
+
+        /* =========================================
+           7. MODULE 3: THE HYPER-REALISTIC SCROLL
+           ========================================= */
+        .back-nav {
+            position: absolute; top: 40px; left: 50px; color: #ffffff; font-family: 'ProvidenceSans', sans-serif; font-size: 24px; font-weight: bold;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 30px; backdrop-filter: blur(5px); z-index: 50; transition: 0.3s; cursor: pointer;
+        }
+        .back-nav:hover { background: rgba(255,255,255,0.3); transform: scale(1.05); color: #fde48e; }
+        .scroll-wrapper { position: relative; display: flex; flex-direction: column; align-items: center; z-index: 10; cursor: pointer; transition: transform 0.3s; }
+        .scroll-wrapper.unopened { animation: floatGlow 3s ease-in-out infinite; }
+        .scroll-aura { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 120%; height: 0%; background: radial-gradient(ellipse, rgba(253, 228, 142, 0.4) 0%, rgba(253, 228, 142, 0.1) 40%, transparent 70%); opacity: 0; pointer-events: none; z-index: 1; transition: opacity 1s, height 1.2s cubic-bezier(0.25, 0.8, 0.25, 1); }
+        .click-hint { position: absolute; top: -50px; left: 50%; transform: translateX(-50%); color: #4a2f1d; font-family: 'ProvidenceSans', sans-serif; font-size: 24px; font-weight: bold; letter-spacing: 2px; text-shadow: 0 0 15px rgba(253, 228, 142, 1), 0 0 5px rgba(255, 255, 255, 0.8); transition: opacity 0.5s; z-index: 15; }
+        .scroll-roller { width: 520px; height: 35px; background: linear-gradient(to bottom, #4a2f1d 0%, #8b5a33 20%, #c49a6c 50%, #6e4626 80%, #301f13 100%); border-radius: 6px; box-shadow: 0 15px 25px rgba(0,0,0,0.6), inset 0 0 10px rgba(0,0,0,0.5); border: 2px solid #29180d; z-index: 3; position: relative; }
+        .scroll-roller::before, .scroll-roller::after { content: ''; position: absolute; top: -7px; width: 24px; height: 45px; background: linear-gradient(to bottom, #b8860b 0%, #ffd700 30%, #fffacd 50%, #b8860b 70%, #553a05 100%); border-radius: 6px; border: 2px solid #553a05; box-shadow: 0 5px 15px rgba(0,0,0,0.6), inset 0 0 5px rgba(255,255,255,0.8); }
+        .scroll-roller::before { left: -14px; } .scroll-roller::after { right: -14px; }
+        .scroll-paper { width: 480px; height: 0px; background-color: #f4e3c5; background-image: linear-gradient(to bottom, rgba(50, 30, 15, 0.7) 0%, rgba(244, 227, 197, 0) 6%, rgba(244, 227, 197, 0) 94%, rgba(50, 30, 15, 0.7) 100%), radial-gradient(circle at center, rgba(139, 100, 50, 0.05) 0%, rgba(139, 100, 50, 0.15) 100%); box-shadow: inset 15px 0 25px -10px rgba(100, 60, 20, 0.5), inset -15px 0 25px -10px rgba(100, 60, 20, 0.5), 0 20px 40px rgba(0,0,0,0.6); border-left: 1px solid rgba(139, 100, 50, 0.3); border-right: 1px solid rgba(139, 100, 50, 0.3); overflow: hidden; box-sizing: border-box; transition: height 1s cubic-bezier(0.4, 0, 0.2, 1); z-index: 2; position: relative; overflow-y: auto; }
+        .scroll-paper::-webkit-scrollbar { width: 6px; }
+        .scroll-paper::-webkit-scrollbar-thumb { background: rgba(139, 100, 50, 0.5); border-radius: 10px; }
+        .scroll-paper::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)" opacity="0.06"/%3E%3C/svg%3E'); pointer-events: none; z-index: 1; }
+        
+        .scroll-content-inner { width: 100%; min-height: 550px; padding: 50px 40px; box-sizing: border-box; opacity: 0; transition: opacity 0.5s ease-in-out; display: flex; flex-direction: column; justify-content: space-between; align-items: center; z-index: 5; position: relative; }
+        .scroll-text-area { width: 100%; color: #3b2b18; font-family: 'LazyDog', cursive; font-size: 28px; text-align: center; line-height: 1.3; mix-blend-mode: multiply; text-shadow: 0px 1px 1px rgba(255,255,255,0.2); position: relative; z-index: 5; }
+        
+        .diary-input { width: 80%; background: transparent; border: none; border-bottom: 2px dashed rgba(59, 43, 24, 0.4); color: #3b2b18; font-family: 'LazyDog', cursive; font-size: 26px; text-align: center; outline: none; margin-top: 30px; opacity: 0; transition: opacity 1s ease, border-color 0.3s; mix-blend-mode: multiply; }
+        .diary-input::placeholder { color: rgba(59, 43, 24, 0.4); }
+        .diary-input:focus { border-bottom-color: #3b2b18; }
+        .scroll-wrapper.open .diary-input { opacity: 1; transition-delay: 2s; }
+        .scroll-wrapper.closing .diary-input { opacity: 0; transition-delay: 0s; }
+
+        .magic-letter { opacity: 0; filter: blur(5px); transition: opacity 0.8s ease-out, filter 0.8s ease-out; }
+        .magic-letter.visible { opacity: 1; filter: blur(0px); }
+        
+        .scroll-wrapper.open .click-hint { opacity: 0; }
+        .scroll-wrapper.open .scroll-paper { height: 550px; }
+        .scroll-wrapper.open .scroll-content-inner { opacity: 1; transition-delay: 0.8s; }
+        .scroll-wrapper.open .scroll-aura { opacity: 1; height: 150%; animation: pulseAura 3s infinite alternate ease-in-out; }
+        .scroll-wrapper.closing .click-hint { opacity: 0; }
+        .scroll-wrapper.closing .scroll-content-inner { opacity: 0; transition-delay: 0s; }
+        .scroll-wrapper.closing .scroll-aura { opacity: 0; height: 0%; }
+        @keyframes pulseAura { 0% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; filter: blur(20px); } 100% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; filter: blur(30px); } }
+        .scroll-ember { position: absolute; background: #fde48e; border-radius: 50%; pointer-events: none; box-shadow: 0 0 10px #ffffff, 0 0 20px #fde48e; z-index: 20; animation: floatEmber 3s ease-in forwards; }
+        @keyframes floatEmber { 0% { transform: translateY(0) scale(0); opacity: 0; } 20% { transform: translateY(-30px) scale(1); opacity: 1; } 100% { transform: translateY(-200px) scale(0.5); opacity: 0; } }
+
+        /* =========================================
+           8. MUSIC & GLOBAL EFFECTS
+           ========================================= */
+        .music-toggle { position: fixed; bottom: 20px; right: 20px; background: rgba(255,255,255,0.2); backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.5); color: white; padding: 10px 15px; border-radius: 20px; font-family: 'ProvidenceSans', sans-serif; font-weight: bold; z-index: 1000; transition: 0.3s; cursor: pointer; }
+        .music-toggle:hover { background: rgba(255,255,255,0.4); transform: scale(1.05); }
+        .mouse-sparkle { position: fixed; width: 4px; height: 4px; background-color: #ffffff; border-radius: 50%; pointer-events: none; box-shadow: 0 0 10px #ffffff, 0 0 15px #fde48e; z-index: 9998; animation: fallFade 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+        .mouse-star { position: fixed; color: #ffffff; font-size: 12px; text-shadow: 0 0 8px #fde48e; pointer-events: none; z-index: 9999; animation: spinFade 1.2s linear forwards; }
+        @keyframes fallFade { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(40px) scale(0.1); opacity: 0; } }
+        @keyframes spinFade { 0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; } 100% { transform: translateY(30px) rotate(180deg) scale(0.2); opacity: 0; } }
+        @keyframes floatGlow { 0%, 100% { transform: translateY(0px); text-shadow: 0 0 10px rgba(255,255,255,0.5); } 50% { transform: translateY(-10px); text-shadow: 0 0 20px rgba(255,255,255,1); } }
+        @keyframes pulseStar { 0% { transform: translateY(-50%) scale(0.8); opacity: 0.5; } 100% { transform: translateY(-50%) scale(1.2); opacity: 1; filter: drop-shadow(0 0 5px #fde48e); } }
+        .sparkle { position: fixed; background-color: white; border-radius: 50%; pointer-events: none; animation: twinkle linear forwards; z-index: 1; }
+        @keyframes twinkle { 0% { opacity: 0; transform: translateY(0) scale(0); } 50% { opacity: 1; transform: translateY(-50px) scale(1.5); box-shadow: 0 0 10px white; } 100% { opacity: 0; transform: translateY(-100px) scale(0); } }
+        .ambient-orb { position: fixed; border-radius: 50%; background: radial-gradient(circle, rgba(253,228,142,0.1) 0%, transparent 70%); pointer-events: none; z-index: 0; animation: floatOrb linear infinite; }
+        @keyframes floatOrb { 0% { transform: translateY(0) scale(1); opacity: 0.2; } 50% { opacity: 0.6; } 100% { transform: translateY(-200px) scale(1.5); opacity: 0; } }
+
+        /* =========================================
+           9. GLOWING BUTTERFLIES
+           ========================================= */
+        .butterfly-container { position: absolute; pointer-events: none; z-index: 4; animation: flyPath 20s linear infinite; }
+        .magical-butterfly { width: 25px; height: 25px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fde48e'%3E%3Cpath d='M12 2l-1.5 4.5c-2-1.5-5-2-7-1-3 1.5-4 5-3 8 1 2 3 3 5 3 1.5 0 3-1 4-2l1.5 6.5 1.5-6.5c1 1 2.5 2 4 2 2 0 4-1 5-3 1-3 0-6.5-3-8-2-1-5-0.5-7 1L12 2z'/%3E%3C/svg%3E"); background-size: contain; background-repeat: no-repeat; filter: drop-shadow(0 0 12px rgba(253, 228, 142, 0.9)); animation: flapWings 0.2s ease-in-out infinite alternate; }
+        @keyframes flapWings { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(75deg); } }
+        @keyframes flyPath { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 10% { opacity: 0.9; } 20% { transform: translate(50px, -150px) scale(0.8); } 40% { transform: translate(-30px, -350px) scale(1); } 60% { transform: translate(60px, -550px) scale(0.9); } 80% { transform: translate(-20px, -750px) scale(0.7); } 90% { opacity: 0.9; } 100% { transform: translate(30px, -900px) scale(0.5); opacity: 0; } }
+
+        /* =========================================
+           10. MOBILE RESPONSIVENESS
+           ========================================= */
+        @media (max-width: 850px) {
+            .login-box { width: 90%; height: auto; padding: 50px 0; background-size: cover; border-radius: 20px; }
+            .content-wrapper { width: 90%; }
+            h1.login-title { font-size: 38px; }
+            p.login-subtitle { font-size: 22px; }
+            .title-container { padding: 15px 30px; width: 80%; }
+            .title-container h1 { font-size: 45px; }
+            .title-container p { font-size: 20px; }
+            .grid-container { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+            .modal-box { width: 90%; height: auto; padding: 40px 0; border-radius: 20px; background-size: cover; }
+            .modal-content { width: 90%; }
+            .modal-title { font-size: 40px; }
+            .modal-input-container input { width: 80%; }
+            .scroll-roller { width: 90vw; }
+            .scroll-paper { width: 85vw; }
+            .scroll-content-inner { height: 450px; padding: 30px 20px; }
+            .scroll-wrapper.open .scroll-paper { height: 450px; }
+            .scroll-text-area { font-size: 22px; }
+            .diary-input { font-size: 20px; }
+            .back-nav { top: 20px; left: 20px; font-size: 18px; padding: 8px 15px; }
+            .logout-btn { top: 20px; right: 20px; font-size: 16px; padding: 8px 15px; }
+            .spell-orb-container { bottom: 2vh; left: 50%; transform: translateX(-50%); }
+            .spell-orb-container:hover .spell-butterfly { transform: translateX(0) scale(1.15) rotate(-10deg); }
+        }
+        @media (max-width: 500px) {
+            .grid-container { grid-template-columns: repeat(1, 1fr); }
+            h1.login-title { font-size: 30px; }
+            .input-container label { font-size: 28px; }
+            .input-container input { font-size: 22px; }
+            .title-container h1 { font-size: 35px; }
+            .scroll-content-inner { height: 400px; padding: 20px 15px; }
+            .scroll-wrapper.open .scroll-paper { height: 400px; }
+            .scroll-text-area { font-size: 18px; }
+            .diary-input { font-size: 16px; }
+            .logout-btn { top: auto; bottom: 20px; right: 50%; transform: translateX(50%); width: auto; text-align: center; }
+            .logout-btn:hover { transform: translateX(50%) scale(1.05); }
+        }
+
+        /* =========================================
+           11. CIRCULAR PORTAL EFFECT
+           ========================================= */
+        .magical-portal-circle {
+            position: fixed; top: 50%; left: 50%; width: 250vmax; height: 250vmax; border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0); z-index: 999999; pointer-events: none;
+            transition: transform 1.5s cubic-bezier(0.65, 0, 0.15, 1), opacity 1s ease-in-out;
+        }
+        .portal-light { background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(253,228,142,1) 30%, rgba(253,228,142,0) 70%); }
+        .portal-dark { background: radial-gradient(circle, rgba(15,5,30,1) 0%, rgba(30,15,50,0.95) 40%, rgba(0,0,0,0) 70%); }
+
+        /* =========================================
+           12. DEVELOPER SPELLS (LUMOS, NOX, OLYMPUS)
+           ========================================= */
+        .lumos-theme #parallax-bg { filter: hue-rotate(170deg) saturate(1.2); }
+        .lumos-theme #magic-cursor-glow, .lumos-theme .mouse-sparkle, .lumos-theme .mouse-star,
+        .lumos-theme .sparkle, .lumos-theme .ambient-orb, .lumos-theme .butterfly-container, 
+        .lumos-theme .spell-butterfly, .lumos-theme .spell-orb-text, .lumos-theme .login-btn, 
+        .lumos-theme .unlock-btn, .lumos-theme .title-container h1, .lumos-theme .glowing-floor,
+        .lumos-theme .locker::before, .lumos-theme .locker-corner, .lumos-theme .locker-icon,
+        .lumos-theme .locker-subtext, .lumos-theme .magical-portal-circle, .lumos-theme .scroll-roller, 
+        .lumos-theme .click-hint, .lumos-theme .close-btn, .lumos-theme .click-shockwave, 
+        .lumos-theme .scroll-ember { filter: hue-rotate(170deg) !important; }
+        
+        .lumos-theme .locker { border-color: rgba(142, 253, 250, 0.4); border-bottom-color: #73c2fb; }
+        .lumos-theme .locker:hover { border-color: #8efdfa; box-shadow: 0 25px 50px rgba(0,0,0,0.8), 0 0 30px rgba(142, 253, 250, 0.4), inset 0 0 30px rgba(142, 253, 250, 0.2); }
+        .lumos-theme .locker-activated { box-shadow: 0 0 50px #8efdfa, inset 0 0 30px #ffffff !important; border-color: #ffffff !important; }
+
+        .nox-theme { background-color: #000000 !important; }
+        .nox-theme #parallax-bg, .nox-theme #module-login, .nox-theme #module-lockers,
+        .nox-theme #module-letter, .nox-theme .music-toggle, .nox-theme .spell-orb-container,
+        .nox-theme #sparkles-container, .nox-theme #orbs-container, .nox-theme #spellButterfly,
+        .nox-theme #butterflies-container {
+            opacity: 0 !important; pointer-events: none !important; transition: opacity 2s ease-in-out !important;
+        }
+
+        .olympus-theme { background-color: #e6e9ec !important; }
+        .olympus-theme #parallax-bg { filter: sepia(0.4) hue-rotate(-20deg) brightness(1.5) contrast(0.9); }
+        .olympus-theme .title-container { background: linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(230,235,240,0.6) 100%); border-top-color: #d4af37; box-shadow: 0 20px 50px rgba(0,0,0,0.2), inset 0 0 30px rgba(212,175,55,0.2); }
+        .olympus-theme .title-container h1 { background: linear-gradient(to right, #d4af37 20%, #ffdf73 40%, #ffdf73 60%, #d4af37 80%); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0px 0px 5px rgba(212,175,55,0.3)); }
+        .olympus-theme .title-container p { color: #5a4b2c; font-weight: bold; }
+        .olympus-theme .locker { background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 240, 245, 0.9) 100%); border-color: #d4af37; box-shadow: 0 10px 30px rgba(0,0,0,0.15), inset 0 0 0 1px rgba(212, 175, 55, 0.5); }
+        .olympus-theme .locker:hover { background: #ffffff; border-color: #ffdf73; box-shadow: 0 25px 50px rgba(0,0,0,0.3), 0 0 30px rgba(253, 228, 142, 0.6); }
+        .olympus-theme .locker-name { color: #2c3e50; text-shadow: 0 1px 2px rgba(212, 175, 55, 0.3); }
+        .olympus-theme .locker-subtext { color: #a68a2d; text-shadow: none; }
+        .olympus-theme .locker-icon { filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.6)); }
+        .olympus-theme .locker-corner { color: rgba(212, 175, 55, 0.6); }
+        .olympus-theme .glowing-floor { background: radial-gradient(ellipse at center, rgba(212, 175, 55, 0.3) 0%, transparent 60%); }
+
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop>
+        <source src="bg_music.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="music-toggle hoverable" id="musicToggle" onclick="toggleMusic()">🎵 Music: ON</div>
+
+    <div id="parallax-bg"></div>
+
+    <canvas id="magicCanvas"></canvas>
+
+    <div id="magic-cursor-glow"></div>
+    <div id="magic-cursor"></div>
+
+    <div id="sparkles-container"></div>
+    <div id="orbs-container" style="position: fixed; top:0; left:0; width:100%; height:100%; overflow:hidden; z-index: 0; pointer-events: none;"></div>
+
+    <div class="spell-butterfly" id="spellButterfly" onclick="startVoiceSpell()">
+        <div class="butterfly-wing wing-left"></div>
+        <div class="butterfly-wing wing-right"></div>
+    </div>
+
+    <div id="module-login">
+        <div class="spell-orb-container hoverable" onclick="startVoiceSpell()">
+            <div class="butterfly-anchor" id="butterflyAnchor"></div>
+            <div class="spell-orb-text" id="spellOrbText">Whisper a Spell...</div>
+        </div>
+
+        <div class="login-box" id="loginBoxElement">
+            <div class="content-wrapper">
+                <h1 class="login-title">WELCOME, SHINING STAR!</h1>
+                <p class="login-subtitle">Unlock the magic. Log in to catch up on<br>your sparkling letters and memories.</p>
+                <div class="input-container">
+                    <label>Sparkle ID:</label>
+                    <input type="text" id="userID" autocomplete="off" class="hoverable">
+                </div>
+                <div class="input-container">
+                    <label>Password:</label>
+                    <input type="password" id="userPass" class="hoverable">
+                </div>
+                <button class="login-btn hoverable" onclick="checkLogin()">LOG IN</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="module-lockers">
+        <div class="logout-btn hoverable" onclick="logout()">Leave Vault</div>
+
+        <div id="butterflies-container" style="position: absolute; top:0; left:0; width:100%; height:100%; overflow:hidden; z-index: 4; pointer-events: none;"></div>
+        <div class="glowing-floor"></div>
+        <div class="title-container">
+            <h1>STARLIGHT LOCKERS</h1>
+            <p>Find your name and unlock your memory file.</p>
+        </div>
+        <div class="grid-container" id="lockerGrid"></div>
+    </div>
+
+    <div class="modal-overlay" id="unlockModal">
+        <div class="modal-box">
+            <span class="close-btn hoverable" onclick="closeModal()">X</span>
+            <div class="modal-content">
+                <h2 class="modal-title" id="modalLockerName">Locker Name</h2>
+                <p class="modal-subtitle">Please enter your Sparkle ID to unlock.</p>
+                <div class="modal-input-container">
+                    <label>Sparkle ID:</label>
+                    <input type="password" id="lockerCodeInput" autocomplete="off" class="hoverable">
+                </div>
+                <button class="unlock-btn hoverable" onclick="verifyCode()">UNLOCK</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="module-letter">
+        <div class="back-nav hoverable" onclick="backToLockers()">← BACK TO VAULTS</div>
+        
+        <div class="scroll-wrapper unopened hoverable" id="magicalScroll" onclick="toggleScroll(event)">
+            <div class="scroll-aura"></div>
+            <div class="click-hint" id="scrollHint">Click to Unroll</div>
+            
+            <div class="scroll-roller"></div>
+            
+            <div class="scroll-paper" id="scrollPaper">
+                <div class="scroll-content-inner" id="scrollInner">
+                    <div class="scroll-text-area" id="dynamicLetterContent"></div>
+                    <input type="text" id="diaryInput" class="diary-input hoverable" placeholder="Dip your quill... (Type a secret, press Enter)" autocomplete="off">
+                </div>
+            </div>
+            
+            <div class="scroll-roller"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 0. AUDIO ENGINE ---
+        const bgMusic = document.getElementById('bgMusic');
+        bgMusic.volume = 0.4; 
+        let audioStarted = false;
+        let isMuted = false;
+
+        document.body.addEventListener('click', function() {
+            if (!audioStarted && !isMuted) {
+                bgMusic.play().catch(e => console.log("Audio autoplay blocked."));
+                audioStarted = true;
+            }
+        });
+
+        function toggleMusic() {
+            const toggleBtn = document.getElementById('musicToggle');
+            if (isMuted) { bgMusic.play(); toggleBtn.innerText = "🎵 Music: ON"; isMuted = false; } 
+            else { bgMusic.pause(); toggleBtn.innerText = "🔇 Music: OFF"; isMuted = true; }
+        }
+
+        // --- 0.B WEB AUDIO API SOUND EFFECTS ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        document.body.addEventListener('click', function() {
+            if(!audioCtx) audioCtx = new AudioContext();
+            else if(audioCtx.state === 'suspended') audioCtx.resume();
+        }, { once: true });
+
+        function playHoverChime() {
+            if(!audioCtx || isMuted) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800 + Math.random() * 600, audioCtx.currentTime); 
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime); 
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        function playClickMagic() {
+            if(!audioCtx || isMuted) return;
+            [523.25, 659.25, 783.99].forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 0.05 + (i * 0.02));
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+            });
+        }
+
+        function playPortalWhoosh() {
+            if(!audioCtx || isMuted) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(50, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 1.5);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.7);
+            gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 1.5); 
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 1.5);
+        }
+
+        function attachHoverSounds() {
+            document.querySelectorAll('.hoverable').forEach(el => {
+                if(!el.dataset.soundAttached) {
+                    el.addEventListener('mouseenter', () => playHoverChime());
+                    el.dataset.soundAttached = "true";
+                }
+            });
+        }
+        attachHoverSounds();
+
+        // --- 1. CUSTOM CURSOR & PARALLAX ENGINE & WAND SPARKS ---
+        const cursor = document.getElementById('magic-cursor');
+        const glow = document.getElementById('magic-cursor-glow');
+        const parallaxBg = document.getElementById('parallax-bg');
+        const wandCanvas = document.getElementById('magicCanvas');
+        const ctx = wandCanvas.getContext('2d');
+        
+        let mouseX = window.innerWidth / 2; let mouseY = window.innerHeight / 2;
+        let glowX = mouseX; let glowY = mouseY;
+        let bgTargetX = 0, bgTargetY = 0; let bgCurrentX = 0, bgCurrentY = 0;
+        
+        let isDrawing = false;
+        let wandParticles = [];
+
+        function resizeCanvas() { wandCanvas.width = window.innerWidth; wandCanvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        document.addEventListener('mousedown', () => { isDrawing = true; document.body.classList.add('cursor-click'); });
+        document.addEventListener('mouseup', () => { isDrawing = false; document.body.classList.remove('cursor-click'); });
+
+        document.addEventListener('mousemove', function(e) {
+            mouseX = e.clientX; mouseY = e.clientY;
+            cursor.style.left = mouseX + 'px'; cursor.style.top = mouseY + 'px';
+            
+            bgTargetX = (0.5 - mouseX / window.innerWidth) * 40; 
+            bgTargetY = (0.5 - mouseY / window.innerHeight) * 40;
+
+            if(Math.random() > 0.6) {
+                let element = document.createElement('div');
+                element.className = Math.random() > 0.5 ? 'mouse-sparkle' : 'mouse-star';
+                if(element.className === 'mouse-star') element.innerText = '✦';
+                element.style.left = mouseX + 'px'; element.style.top = mouseY + 'px';
+                document.body.appendChild(element); setTimeout(() => { element.remove(); }, 1000);
+            }
+
+            if(isDrawing) {
+                for(let i=0; i<4; i++) {
+                    wandParticles.push({
+                        x: mouseX, y: mouseY,
+                        vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2,
+                        life: 1, size: Math.random() * 5 + 2
+                    });
+                }
+            }
+        });
+
+        function animateGlowAndCanvas() {
+            glowX += (mouseX - glowX) * 0.2; glowY += (mouseY - glowY) * 0.2;
+            glow.style.left = glowX + 'px'; glow.style.top = glowY + 'px';
+            
+            bgCurrentX += (bgTargetX - bgCurrentX) * 0.05;
+            bgCurrentY += (bgTargetY - bgCurrentY) * 0.05;
+            if(parallaxBg) parallaxBg.style.transform = `translate(${bgCurrentX}px, ${bgCurrentY}px)`;
+
+            ctx.clearRect(0, 0, wandCanvas.width, wandCanvas.height);
+            ctx.globalCompositeOperation = 'lighter';
+            for(let i=0; i<wandParticles.length; i++) {
+                let p = wandParticles[i];
+                p.x += p.vx; p.y += p.vy; 
+                p.vy -= 0.05; 
+                p.life -= 0.015; 
+                ctx.fillStyle = `rgba(253, 228, 142, ${p.life})`;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); ctx.fill();
+            }
+            wandParticles = wandParticles.filter(p => p.life > 0);
+
+            requestAnimationFrame(animateGlowAndCanvas);
+        }
+        animateGlowAndCanvas();
+
+        document.addEventListener('mouseover', function(e) {
+            if (e.target.closest('.hoverable') || e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.closest('.locker')) { document.body.classList.add('cursor-hover'); }
+        });
+        document.addEventListener('mouseout', function() { document.body.classList.remove('cursor-hover'); });
+
+        // --- 2. BACKGROUND EFFECTS & AMBIENT BUTTERFLIES ---
+        function createSparkle() {
+            const sparkle = document.createElement('div'); sparkle.classList.add('sparkle');
+            const size = Math.random() * 4 + 2; sparkle.style.width = size + 'px'; sparkle.style.height = size + 'px';
+            sparkle.style.left = Math.random() * 100 + 'vw'; sparkle.style.top = (Math.random() * document.body.scrollHeight) + 'px';
+            sparkle.style.animationDuration = (Math.random() * 2 + 2) + 's'; 
+            document.getElementById('sparkles-container').appendChild(sparkle);
+            setTimeout(() => { sparkle.remove(); }, 4000);
+        }
+        setInterval(createSparkle, 150);
+
+        function createOrbs() {
+            const container = document.getElementById('orbs-container');
+            for(let i=0; i<15; i++) {
+                const orb = document.createElement('div'); orb.classList.add('ambient-orb');
+                const size = Math.random() * 200 + 100; orb.style.width = size + 'px'; orb.style.height = size + 'px';
+                orb.style.left = Math.random() * 100 + 'vw'; orb.style.top = Math.random() * 100 + 'vh';
+                orb.style.animationDuration = (Math.random() * 15 + 10) + 's'; orb.style.animationDelay = (Math.random() * 5) + 's';
+                container.appendChild(orb);
+            }
+        }
+        createOrbs(); 
+
+        function spawnButterflies() {
+            const container = document.getElementById('butterflies-container');
+            for(let i=0; i<12; i++) {
+                let wrapper = document.createElement('div');
+                wrapper.className = 'butterfly-container';
+                wrapper.style.left = (Math.random() * 90 + 5) + '%';
+                wrapper.style.top = (Math.random() * 50 + 60) + 'vh'; 
+                wrapper.style.animationDuration = (Math.random() * 10 + 15) + 's';
+                wrapper.style.animationDelay = (Math.random() * 10) + 's';
+                let butterfly = document.createElement('div');
+                butterfly.className = 'magical-butterfly';
+                butterfly.style.animationDuration = (Math.random() * 0.15 + 0.15) + 's'; 
+                wrapper.appendChild(butterfly);
+                container.appendChild(wrapper);
+            }
+        }
+        spawnButterflies(); 
+
+        // --- 3. DATABASE ---
+        var allowedUsers = {
+            "Admin12": { pass: "AJCG12", name: "Alysa", role: "Admin" },
+            "0001": { pass: "EmiJB", name: "Emiliza", role: "Viewer" },
+            "0002": { pass: "EriMC", name: "Erich", role: "Viewer" },
+            "0003": { pass: "JamieAB", name: "James", role: "Viewer" },
+            "0004": { pass: "JenRDM", name: "Jenny", role: "Viewer" },
+            "0005": { pass: "JhoeCC", name: "Jhoeden", role: "Viewer" },
+            "0006": { pass: "JirsRG", name: "Jirsten", role: "Viewer" },
+            "0007": { pass: "LizJB", name: "Lizzie", role: "Viewer" },
+            "0008": { pass: "CessNA", name: "Nina", role: "Viewer" },
+            "0009": { pass: "PauEC", name: "Pauliene", role: "Viewer" },
+            "0010": { pass: "RoseAN", name: "Rose", role: "Viewer" },
+            "0011": { pass: "SophEB", name: "Sophia", role: "Viewer" }
+        };
+
+        const lockerData = [
+            { name: "Emiliza", code: "0001", num: "NO. 01", message: "Dearest Emiliza,<br><br>Thank you so much for all the memories we've made. Keep shining bright like the star you are! Never stop being amazing.<br><br>Forever yours,<br>Alysa" },
+            { name: "Erich", code: "0002", num: "NO. 02", message: "Dear Erich,<br><br>Here is a special memory just for you. Thank you for always bringing so much joy to everyone around you!<br><br>With love,<br>Alysa" },
+            { name: "James", code: "0003", num: "NO. 03", message: "James,<br><br>I hope you know how much I appreciate our friendship. Let's make even more great memories this year!<br><br>Best,<br>Alysa" },
+            { name: "Jenny", code: "0004", num: "NO. 04", message: "Jenny!<br><br>You are absolutely incredible. I wrote this letter to remind you of all the fun times we've shared. Keep smiling!<br><br>- Alysa" },
+            { name: "Jhoeden", code: "0005", num: "NO. 05", message: "Hey Jhoeden,<br><br>Thanks for being such an awesome friend. I'm so glad we got to share these moments together.<br><br>- Alysa" },
+            { name: "Jirsten", code: "0006", num: "NO. 06", message: "Dear Jirsten,<br><br>You have such a magical energy about you. Never lose that spark!<br><br>Love,<br>Alysa" },
+            { name: "Lizzie", code: "0007", num: "NO. 07", message: "To Lizzie,<br><br>I will never forget the times we've had. You are a true shining star in my life.<br><br>Yours truly,<br>Alysa" },
+            { name: "Nina", code: "0008", num: "NO. 08", message: "Nina!<br><br>You light up every room you walk into. Here is to many more laughs and unforgettable memories.<br><br>Best,<br>Alysa" },
+            { name: "Pauliene", code: "0009", num: "NO. 09", message: "Dearest Pauliene,<br><br>Thank you for your endless kindness and support. You mean the world to me!<br><br>With love,<br>Alysa" },
+            { name: "Rose", code: "0010", num: "NO. 10", message: "Dear Rose,<br><br>Just like your name, you are beautiful inside and out. Thank you for everything.<br><br>- Alysa" },
+            { name: "Sophia", code: "0011", num: "NO. 11", message: "Sophia!<br><br>You are so brilliant and kind. I am so lucky to call you a friend. Keep reaching for the stars!<br><br>Love,<br>Alysa" }
+        ];
+
+        let currentLocker = "";
+        let loggedInRole = ""; 
+
+        // --- 4. THE INTERACTIVE COMPANION BUTTERFLY ENGINE ---
+        let bState = 'RESTING'; 
+        let bX = window.innerWidth * 0.1; 
+        let bY = window.innerHeight * 0.9; 
+        let bGlobalMouseX = window.innerWidth / 2;
+        let bGlobalMouseY = window.innerHeight / 2;
+
+        const loginBoxEl = document.getElementById('loginBoxElement');
+        loginBoxEl.addEventListener('mouseenter', () => bState = 'RETURNING');
+        loginBoxEl.addEventListener('mouseleave', () => bState = 'RESTING');
+
+        document.addEventListener('mousemove', (e) => {
+            bGlobalMouseX = e.clientX;
+            bGlobalMouseY = e.clientY;
+            if(bState === 'RESTING') {
+                let dist = Math.hypot(bGlobalMouseX - bX, bGlobalMouseY - bY);
+                if(dist < 250) bState = 'FOLLOWING';
+            }
+        });
+
+        function animateCompanion() {
+            const companion = document.getElementById('spellButterfly');
+            const anchor = document.getElementById('butterflyAnchor');
+            
+            if(companion && anchor && document.getElementById('module-login').style.display !== 'none') {
+                const rect = anchor.getBoundingClientRect();
+                const homeX = rect.left + rect.width / 2;
+                const homeY = rect.top + rect.height / 2;
+
+                let targetX = homeX;
+                let targetY = homeY;
+
+                if (bState === 'RESTING') {
+                    targetX = homeX;
+                    targetY = homeY + Math.sin(Date.now() / 400) * 15; 
+                } else if (bState === 'FOLLOWING') {
+                    targetX = bGlobalMouseX + 35;
+                    targetY = bGlobalMouseY + 25 + Math.sin(Date.now() / 300) * 10;
+                } else if (bState === 'RETURNING') {
+                    targetX = homeX;
+                    targetY = homeY;
+                    if(Math.hypot(targetX - bX, targetY - bY) < 15) bState = 'RESTING';
+                }
+
+                bX += (targetX - bX) * 0.05;
+                bY += (targetY - bY) * 0.05;
+
+                let velX = targetX - bX;
+                let rotateZ = Math.max(-25, Math.min(25, velX * 0.15));
+
+                companion.style.transform = `translate(${bX}px, ${bY}px) translate(-50%, -50%) rotateZ(${rotateZ}deg)`;
+            }
+            requestAnimationFrame(animateCompanion);
+        }
+        animateCompanion();
+
+
+        // --- 5. THE VOICE SPELL ---
+        let speechRecognition;
+        let biniCount = 0;
+        let isListening = false;
+
+        function startVoiceSpell() {
+            playClickMagic();
+            const companion = document.getElementById('spellButterfly');
+            const text = document.getElementById('spellOrbText');
+            
+            window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!window.SpeechRecognition) {
+                alert("Alas! Your browser does not support voice spells. Try Chrome or Edge!");
+                return;
+            }
+            if (isListening) return;
+
+            speechRecognition = new SpeechRecognition();
+            speechRecognition.continuous = true;
+            speechRecognition.interimResults = false;
+
+            speechRecognition.onstart = function() {
+                isListening = true;
+                companion.classList.add('listening');
+                text.classList.add('listening');
+                text.innerText = "Listening...";
+                biniCount = 0; 
+            };
+
+            speechRecognition.onresult = function(event) {
+                const currentResultIndex = event.resultIndex;
+                const transcript = event.results[currentResultIndex][0].transcript.toLowerCase();
+                const biniMatches = transcript.match(/(bini|beanie|beeny|binni|biny)/g);
+                
+                if (biniMatches) {
+                    biniCount += biniMatches.length;
+                    createSparkle(); createSparkle(); createSparkle();
+                    
+                    if (biniCount >= 3) {
+                        speechRecognition.stop();
+                        text.innerText = "✨ SPELL ACCEPTED ✨";
+                        playClickMagic();
+                        
+                        setTimeout(() => {
+                            loggedInRole = "Admin"; 
+                            const loginBox = document.getElementById('loginBoxElement');
+                            loginBox.style.transform = "scale(1.2) translateY(-20px)";
+                            loginBox.style.filter = "blur(15px) brightness(1.5)";
+                            loginBox.style.opacity = "0";
+                            
+                            companion.style.opacity = '0';
+                            companion.style.pointerEvents = 'none';
+
+                            playPortalTransition(() => {
+                                document.getElementById('module-login').style.display = 'none';
+                                const nextModule = document.getElementById('module-lockers');
+                                nextModule.style.opacity = '0';
+                                nextModule.style.display = 'flex';
+                                buildLockers(); 
+                                void nextModule.offsetWidth; 
+                                nextModule.style.opacity = '1';
+                            });
+                        }, 1000);
+                    } else {
+                        text.innerText = `Heard ${biniCount}/3...`;
+                    }
+                }
+            };
+
+            speechRecognition.onerror = function(event) {
+                isListening = false;
+                companion.classList.remove('listening');
+                text.classList.remove('listening');
+                text.innerText = "Spell Failed. Try again.";
+            };
+
+            speechRecognition.onend = function() {
+                isListening = false;
+                if(biniCount < 3) {
+                    companion.classList.remove('listening');
+                    text.classList.remove('listening');
+                    text.innerText = "Whisper a Spell...";
+                }
+            };
+
+            speechRecognition.start();
+        }
+
+        // --- 6. THE EXPANDING CIRCLE PORTAL ENGINE ---
+        function playPortalTransition(callback, isReverse = false) {
+            playPortalWhoosh();
+            const portal = document.createElement('div');
+            portal.className = 'magical-portal-circle';
+            
+            if(isReverse) {
+                portal.classList.add('portal-dark');
+            } else {
+                portal.classList.add('portal-light');
+            }
+            
+            document.body.appendChild(portal);
+            void portal.offsetWidth;
+            portal.style.transform = 'translate(-50%, -50%) scale(1)';
+
+            for(let i=0; i<40; i++) {
+                let star = document.createElement('div');
+                star.innerHTML = '✦';
+                star.style.position = 'fixed';
+                star.style.left = '50vw';
+                star.style.top = '50vh';
+                star.style.color = isReverse ? '#d4af37' : '#ffffff';
+                star.style.textShadow = isReverse ? '0 0 15px #ffffff' : '0 0 15px #fde48e';
+                star.style.zIndex = '9999999';
+                star.style.pointerEvents = 'none';
+                star.style.fontSize = (Math.random() * 25 + 10) + 'px';
+                star.style.transition = 'all 2s cubic-bezier(0.25, 1, 0.5, 1)';
+                star.style.opacity = '0';
+                star.style.transform = 'translate(-50%, -50%) scale(0.1)';
+                document.body.appendChild(star);
+
+                setTimeout(() => {
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = window.innerWidth;
+                    star.style.opacity = '1';
+                    star.style.transform = `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px) scale(${Math.random() * 4 + 2}) rotate(${Math.random() * 180}deg)`;
+                }, 50);
+
+                setTimeout(() => {
+                    star.style.opacity = '0';
+                    setTimeout(() => star.remove(), 1000);
+                }, 1000 + Math.random() * 1000);
+            }
+
+            setTimeout(() => {
+                if(callback) callback();
+                portal.style.opacity = '0';
+                setTimeout(() => portal.remove(), 1000);
+            }, 1500); 
+        }
+
+        // --- 7. BUILD LOCKERS ---
+        function buildLockers() {
+            const grid = document.getElementById('lockerGrid');
+            grid.innerHTML = ''; 
+            lockerData.forEach((locker, index) => {
+                let div = document.createElement('div');
+                div.className = 'locker animate-in hoverable'; 
+                div.style.animationDelay = (index * 0.1) + 's'; 
+                
+                div.addEventListener('mousemove', function(e) {
+                    if(div.classList.contains('locker-activated')) return; 
+                    const rect = div.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -15; 
+                    const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 15;
+                    div.style.transition = 'none'; 
+                    div.style.transform = `perspective(1000px) translateY(-15px) scale(1.05) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                    div.style.setProperty('--mouse-x', `${x}px`);
+                    div.style.setProperty('--mouse-y', `${y}px`);
+                });
+
+                div.addEventListener('mouseleave', function() {
+                    if(div.classList.contains('locker-activated')) return;
+                    div.style.transition = 'transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.4s ease, border-color 0.4s ease, background 0.4s ease';
+                    div.style.transform = `perspective(1000px) translateY(0px) scale(1) rotateX(0deg) rotateY(0deg)`;
+                    div.style.setProperty('--mouse-x', `50%`); div.style.setProperty('--mouse-y', `50%`);
+                });
+
+                div.onclick = (e) => openModal(locker.name, div, e);
+                
+                div.innerHTML = `
+                    <div class="locker-sweep"></div>
+                    <span class="locker-corner corner-tl">✦</span>
+                    <span class="locker-corner corner-tr">✦</span>
+                    <span class="locker-corner corner-bl">✦</span>
+                    <span class="locker-corner corner-br">✦</span>
+                    <div class="locker-icon">✉️</div>
+                    <div class="locker-name">${locker.name}</div>
+                    <div class="locker-subtext">FILE ${locker.num}</div>
+                `;
+                grid.appendChild(div);
+            });
+            attachHoverSounds();
+        }
+
+        // --- 8. LOGIN LOGIC ---
+        document.getElementById('userID').addEventListener('keypress', function (e) { if (e.key === 'Enter') checkLogin(); });
+        document.getElementById('userPass').addEventListener('keypress', function (e) { if (e.key === 'Enter') checkLogin(); });
+        document.getElementById('lockerCodeInput').addEventListener('keypress', function (e) { if (e.key === 'Enter') verifyCode(); });
+
+        function checkLogin() {
+            playClickMagic();
+            var enteredID = document.getElementById('userID').value;
+            var enteredPass = document.getElementById('userPass').value;
+            
+            if (allowedUsers[enteredID]) {
+                if (allowedUsers[enteredID].pass === enteredPass) {
+                    loggedInRole = allowedUsers[enteredID].role; 
+
+                    const loginBox = document.getElementById('loginBoxElement');
+                    loginBox.style.transform = "scale(1.2) translateY(-20px)";
+                    loginBox.style.filter = "blur(15px) brightness(1.5)";
+                    loginBox.style.opacity = "0";
+
+                    const companion = document.getElementById('spellButterfly');
+                    companion.style.opacity = '0';
+                    companion.style.pointerEvents = 'none';
+
+                    playPortalTransition(() => {
+                        document.getElementById('module-login').style.display = 'none';
+                        const nextModule = document.getElementById('module-lockers');
+                        nextModule.style.opacity = '0';
+                        nextModule.style.display = 'flex';
+                        buildLockers(); 
+                        void nextModule.offsetWidth; 
+                        nextModule.style.opacity = '1';
+                    });
+
+                } else { alert("Oops! Incorrect Password. Please try again."); }
+            } else { alert("Sparkle ID not found. Only special stars are allowed in!"); }
+        }
+
+        function logout() {
+            playClickMagic();
+            playPortalTransition(() => {
+                document.getElementById('lockerGrid').innerHTML = '';
+                document.getElementById('userID').value = '';
+                document.getElementById('userPass').value = '';
+                
+                const companion = document.getElementById('spellButterfly');
+                const text = document.getElementById('spellOrbText');
+                companion.classList.remove('listening');
+                text.classList.remove('listening');
+                text.innerText = "Whisper a Spell...";
+                isListening = false;
+                if(speechRecognition) speechRecognition.stop();
+                
+                document.getElementById('module-lockers').style.display = 'none';
+                const nextModule = document.getElementById('module-login');
+                nextModule.style.opacity = '0';
+                nextModule.style.display = 'flex';
+                
+                const loginBox = document.getElementById('loginBoxElement');
+                loginBox.style.transition = "none";
+                loginBox.style.transform = "scale(1) translateY(0px)";
+                loginBox.style.filter = "blur(0px) brightness(1)";
+                loginBox.style.opacity = "1";
+                setTimeout(() => { loginBox.style.transition = "all 0.8s cubic-bezier(0.5, 0, 0.2, 1)"; }, 50);
+                
+                bState = 'RETURNING';
+                companion.style.opacity = '1';
+                companion.style.pointerEvents = 'auto';
+
+                loggedInRole = "";
+                void nextModule.offsetWidth; 
+                nextModule.style.opacity = '1';
+            }, true); 
+        }
+
+        // --- 9. LOCKER CLICK & ADMIN BYPASS LOGIC ---
+        function openModal(name, element, e) {
+            playClickMagic();
+            currentLocker = name; 
+            var lockerInfo = lockerData.find(l => l.name === currentLocker);
+
+            element.classList.add('locker-activated');
+            
+            const wave = document.createElement('div');
+            wave.className = 'click-shockwave';
+            wave.style.left = e.clientX + 'px';
+            wave.style.top = e.clientY + 'px';
+            document.body.appendChild(wave);
+            setTimeout(() => wave.remove(), 1000);
+
+            setTimeout(() => {
+                if (loggedInRole === "Admin") {
+                    playPortalTransition(() => {
+                        prepareLetter(lockerInfo);
+                        document.getElementById('module-lockers').style.display = 'none';
+                        const nextModule = document.getElementById('module-letter');
+                        nextModule.style.opacity = '0';
+                        nextModule.style.display = 'flex';
+                        void nextModule.offsetWidth;
+                        nextModule.style.opacity = '1';
+                    });
+                } 
+                else {
+                    document.getElementById('modalLockerName').innerText = name.toUpperCase() + "'S LOCKER"; 
+                    document.getElementById('lockerCodeInput').value = ""; 
+                    document.getElementById('unlockModal').style.display = "flex"; 
+                    document.getElementById('lockerCodeInput').focus();
+                }
+            }, 600);
+        }
+
+        function closeModal() { 
+            playClickMagic();
+            document.getElementById('unlockModal').style.display = "none"; 
+            document.querySelectorAll('.locker-activated').forEach(l => l.classList.remove('locker-activated'));
+        }
+
+        function verifyCode() {
+            playClickMagic();
+            var enteredCode = document.getElementById('lockerCodeInput').value;
+            var lockerInfo = lockerData.find(l => l.name === currentLocker);
+
+            if (enteredCode === lockerInfo.code) {
+                document.getElementById('unlockModal').style.display = "none";
+                
+                playPortalTransition(() => {
+                    prepareLetter(lockerInfo);
+                    document.getElementById('module-lockers').style.display = 'none';
+                    const nextModule = document.getElementById('module-letter');
+                    nextModule.style.opacity = '0';
+                    nextModule.style.display = 'flex';
+                    void nextModule.offsetWidth;
+                    nextModule.style.opacity = '1';
+                });
+
+            } else { alert("Incorrect Sparkle ID! This locker belongs to " + currentLocker + "."); }
+        }
+
+        // --- 10. MAGICAL INK FADING & TOM RIDDLE DIARY LOGIC ---
+        let scrollEmberInterval; 
+        let revealTimeout; 
+
+        function prepareLetter(lockerInfo) {
+            const scroll = document.getElementById('magicalScroll');
+            scroll.classList.remove('open', 'closing');
+            scroll.classList.add('unopened');
+            
+            document.getElementById('scrollHint').innerText = "Click to Unroll";
+            
+            const textArea = document.getElementById('dynamicLetterContent');
+            textArea.innerHTML = "";
+            document.getElementById('diaryInput').value = ""; 
+            
+            let rawHtml = lockerInfo.message;
+            let formattedHtml = '';
+            let isTag = false;
+            let tagStr = '';
+
+            for (let i = 0; i < rawHtml.length; i++) {
+                let char = rawHtml[i];
+                if (char === '<') {
+                    isTag = true; tagStr += char;
+                } else if (char === '>') {
+                    isTag = false; tagStr += char; formattedHtml += tagStr; tagStr = '';
+                } else if (isTag) {
+                    tagStr += char;
+                } else {
+                    if (char === ' ') {
+                        formattedHtml += ' ';
+                    } else {
+                        formattedHtml += `<span class="magic-letter">${char}</span>`;
+                    }
+                }
+            }
+            textArea.innerHTML = formattedHtml; 
+        }
+
+        function revealFadingText() {
+            const textArea = document.getElementById('dynamicLetterContent');
+            const letters = textArea.querySelectorAll('.magic-letter');
+            let i = 0;
+
+            function showNext() {
+                if (i < letters.length) {
+                    letters[i].classList.add('visible');
+                    i++;
+                    let randomSpeed = 25 + Math.random() * 20; 
+                    revealTimeout = setTimeout(showNext, randomSpeed);
+                }
+            }
+            showNext();
+        }
+
+        // SECRET GHOST REPLY INPUT
+        document.getElementById('diaryInput').addEventListener('keypress', function(e) {
+            if(e.key === 'Enter') {
+                playClickMagic(); 
+                const phrase = this.value.toLowerCase().trim();
+                if (phrase === "") return;
+                
+                this.value = ""; 
+                let reply = "";
+                if(phrase.includes("hello") || phrase.includes("hi ")) {
+                    reply = "Hello... I am Alysa. I left these memories for you.";
+                } else if(phrase.includes("miss you")) {
+                    reply = "I miss you too. Always and forever.";
+                } else if(phrase.includes("who are you")) {
+                    reply = "I am a memory, preserved in magic and ink.";
+                } else if(phrase.includes("bini")) {
+                    reply = "Ah, the secret password of the chosen ones... 🌸";
+                } else {
+                    reply = "The ink fades into the paper... but the magic remains silent.";
+                }
+
+                const textArea = document.getElementById('dynamicLetterContent');
+                const letters = textArea.querySelectorAll('.magic-letter');
+                letters.forEach(l => l.classList.remove('visible'));
+                this.style.opacity = '0';
+
+                setTimeout(() => {
+                    clearTimeout(revealTimeout);
+                    let formattedHtml = '';
+                    for (let i = 0; i < reply.length; i++) {
+                        let char = reply[i];
+                        if (char === ' ') formattedHtml += ' ';
+                        else formattedHtml += `<span class="magic-letter">${char}</span>`;
+                    }
+                    textArea.innerHTML = formattedHtml;
+                    revealFadingText();
+                    setTimeout(() => { this.style.opacity = '1'; }, 2000);
+                }, 1000);
+            }
+        });
+
+        function spawnScrollEmber() {
+            const letterModule = document.getElementById('module-letter');
+            let ember = document.createElement('div');
+            ember.className = 'scroll-ember';
+            ember.style.left = `calc(50% + ${Math.random() * 400 - 200}px)`; ember.style.top = '70%'; 
+            const size = Math.random() * 6 + 2;
+            ember.style.width = size + 'px'; ember.style.height = size + 'px';
+            letterModule.appendChild(ember);
+            setTimeout(() => { ember.remove(); }, 3000); 
+        }
+
+        function toggleScroll(e) {
+            if (e.target.closest('.diary-input')) return;
+
+            const scroll = document.getElementById('magicalScroll');
+            playClickMagic(); 
+            
+            if(scroll.classList.contains('unopened')) {
+                scroll.classList.remove('unopened');
+                scroll.classList.add('open');
+                document.getElementById('scrollHint').innerText = "Click to Roll Up";
+                scrollEmberInterval = setInterval(spawnScrollEmber, 300);
+                
+                setTimeout(() => {
+                    if(scroll.classList.contains('open')) {
+                        revealFadingText();
+                    }
+                }, 1000);
+            } 
+            else if (scroll.classList.contains('open')) {
+                scroll.classList.remove('open');
+                scroll.classList.add('closing');
+                
+                clearInterval(scrollEmberInterval);
+                clearTimeout(revealTimeout);
+                
+                setTimeout(() => {
+                    if(scroll.classList.contains('closing')) {
+                        scroll.classList.remove('closing');
+                        scroll.classList.add('unopened');
+                        document.getElementById('scrollHint').innerText = "Click to Unroll";
+                        
+                        const letters = document.querySelectorAll('.magic-letter');
+                        letters.forEach(l => l.classList.remove('visible'));
+                    }
+                }, 1200); 
+            }
+        }
+
+        function backToLockers() {
+            playClickMagic();
+            clearInterval(scrollEmberInterval);
+            clearTimeout(revealTimeout); 
+            document.querySelectorAll('.locker-activated').forEach(l => l.classList.remove('locker-activated'));
+
+            document.getElementById('module-letter').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('module-letter').style.display = 'none';
+                const nextModule = document.getElementById('module-lockers');
+                nextModule.style.display = 'flex';
+                void nextModule.offsetWidth; 
+                nextModule.style.opacity = '1'; 
+            }, 500);
+        }
+
+        // --- 11. LUMOS, NOX, & OLYMPUS KEYLOGGER SPELLS ---
+        let secretCode = "";
+        document.addEventListener('keydown', function(e) {
+            if (e.target.tagName === 'INPUT') return;
+
+            if(e.key.length === 1) secretCode += e.key.toLowerCase();
+            if (secretCode.length > 10) secretCode = secretCode.slice(-10);
+            
+            if (secretCode.includes("lumos")) {
+                secretCode = ""; 
+                document.body.classList.remove('nox-theme', 'olympus-theme');
+                toggleSpellTheme('lumos-theme', '#ffffff');
+            }
+            if (secretCode.includes("nox")) {
+                secretCode = ""; 
+                document.body.classList.remove('lumos-theme', 'olympus-theme');
+                toggleSpellTheme('nox-theme', '#000000');
+            }
+            if (secretCode.includes("olympus")) {
+                secretCode = ""; 
+                document.body.classList.remove('lumos-theme', 'nox-theme');
+                toggleSpellTheme('olympus-theme', '#d4af37'); 
+            }
+        });
+
+        function toggleSpellTheme(themeClass, flashColor) {
+            playClickMagic();
+            const flash = document.createElement('div');
+            flash.style.position = 'fixed';
+            flash.style.top = '0'; flash.style.left = '0';
+            flash.style.width = '100vw'; flash.style.height = '100vh';
+            flash.style.background = flashColor;
+            flash.style.zIndex = '9999999';
+            flash.style.transition = 'opacity 0.8s ease-out';
+            document.body.appendChild(flash);
+
+            if(themeClass === 'lumos-theme' || themeClass === 'olympus-theme') {
+                for(let i=0; i<10; i++) createSparkle();
+            }
+
+            setTimeout(() => {
+                document.body.classList.toggle(themeClass);
+                flash.style.opacity = '0';
+                setTimeout(() => flash.remove(), 800);
+            }, 100);
+        }
+
+    </script>
+
+</body>
+</html>
